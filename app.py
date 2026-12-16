@@ -9,7 +9,7 @@ st.title("MarketScope")
 # One time-period dropdown shared by all tabs
 period = st.selectbox("Time period", ["6mo", "1y", "5y", "10y"], index=1)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["Explorer", "Compare", "Portfolio", "Optimizer", "Monte Carlo", "DCF"])
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["Explorer", "Compare", "Portfolio", "Optimizer", "Monte Carlo", "DCF", "Stress Test"])
 
 # ---------------- TAB 1: single-stock explorer ----------------
 with tab1:
@@ -526,3 +526,110 @@ with tab6:
             "Results are very sensitive to the growth and discount-rate inputs, "
             "which is why the table above matters. Educational only, not investment advice."
         )           
+
+
+# ---------------- TAB 7: historical stress tests ----------------
+with tab7:
+    st.subheader("Historical stress tests")
+    raw_s = st.text_input(
+        "Holdings as TICKER:SHARES, separated by commas",
+        value="AAPL:10, MSFT:5, NVDA:8, KO:15", key="st_holdings",
+    )
+
+    hold_s = {}
+    try:
+        for item in raw_s.split(","):
+            if item.strip():
+                t, s = item.split(":")
+                hold_s[t.strip().upper()] = float(s)
+    except ValueError:
+        st.error("Use the format AAPL:10, MSFT:5")
+        hold_s = {}
+
+    if hold_s:
+        names_s = list(hold_s.keys())
+        shares_s = pd.Series(hold_s)
+
+        # Current prices give today's weights
+        cur = yf.download(names_s, period="5d", auto_adjust=True, progress=False)["Close"]
+        if isinstance(cur, pd.Series):
+            cur = cur.to_frame(name=names_s[0])
+        cur = cur.dropna(axis=1, how="all").ffill().iloc[-1]
+        names_s = [n for n in names_s if n in cur.index]
+
+        if not names_s:
+            st.error("No data found. Check the tickers.")
+        else:
+            value_now = (cur[names_s] * shares_s[names_s])
+            total_now = float(value_now.sum())
+            w_now = value_now / total_now
+
+            scenarios = {
+                "2008 financial crisis (Oct 2007 - Mar 2009)": ("2007-10-09", "2009-03-09"),
+                "COVID crash (Feb - Mar 2020)": ("2020-02-19", "2020-03-23"),
+                "2022 bear market (Jan - Oct 2022)": ("2022-01-03", "2022-10-12"),
+            }
+
+            def replay(start, end):
+                end_excl = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+                tickers = list(dict.fromkeys(names_s + ["SPY"]))
+                px = yf.download(tickers, start=start, end=end_excl,
+                                 auto_adjust=True, progress=False)["Close"]
+                if isinstance(px, pd.Series):
+                    px = px.to_frame(name=tickers[0])
+                px = px.dropna(axis=1, how="all")
+                if px.empty or "SPY" not in px.columns:
+                    return None
+                ok = [n for n in names_s if n in px.columns and pd.notna(px[n].iloc[0])]
+                if not ok:
+                    return None
+                px = px.ffill()
+                wk = w_now[ok] / w_now[ok].sum()          # re-weight what existed
+                path = (px[ok] / px[ok].iloc[0]) @ wk * 100
+                spy = px["SPY"] / px["SPY"].iloc[0] * 100
+                return {
+                    "path": path, "spy": spy,
+                    "missing": [n for n in names_s if n not in ok],
+                    "worst": (px[ok].iloc[-1] / px[ok].iloc[0] - 1).idxmin(),
+                    "worst_ret": float((px[ok].iloc[-1] / px[ok].iloc[0] - 1).min()),
+                }
+
+            results = {label: replay(*dates) for label, dates in scenarios.items()}
+
+            rows = []
+            for label, r_ in results.items():
+                if r_ is None:
+                    rows.append({"Scenario": label, "Portfolio": "no data"})
+                    continue
+                pr = r_["path"].iloc[-1] / 100 - 1
+                sr = r_["spy"].iloc[-1] / 100 - 1
+                dd = (r_["path"] / r_["path"].cummax() - 1).min()
+                rows.append({
+                    "Scenario": label,
+                    "Portfolio return": f"{pr:.1%}",
+                    "S&P 500 return": f"{sr:.1%}",
+                    "Max drawdown": f"{dd:.1%}",
+                    f"Impact on ${total_now:,.0f}": f"${total_now * pr:,.0f}",
+                    "Worst holding": f"{r_['worst']} ({r_['worst_ret']:.0%})",
+                })
+            st.dataframe(pd.DataFrame(rows).set_index("Scenario"))
+
+            pick = st.selectbox("Chart a scenario", list(scenarios.keys()), key="st_pick")
+            r_ = results[pick]
+            if r_ is None:
+                st.warning("No data for this scenario with these tickers.")
+            else:
+                if r_["missing"]:
+                    st.info("Not trading yet in this window, so left out and the rest "
+                            f"re-weighted: {', '.join(r_['missing'])}")
+                figs = go.Figure()
+                figs.add_trace(go.Scatter(x=r_["path"].index, y=r_["path"], name="Your portfolio"))
+                figs.add_trace(go.Scatter(x=r_["spy"].index, y=r_["spy"], name="S&P 500 (SPY)"))
+                figs.update_layout(yaxis_title="Growth of 100 invested", height=450)
+                st.plotly_chart(figs, width="stretch")
+
+            st.caption(
+                "Applies today's portfolio weights to historical price moves "
+                "(buy and hold, no rebalancing, dividends included). A past crash "
+                "is one scenario, not a forecast. Educational only, not investment advice."
+            )
