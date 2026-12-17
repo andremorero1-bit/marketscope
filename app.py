@@ -3,6 +3,7 @@ import yfinance as yf              # downloads stock data
 import pandas as pd                # tables and data handling
 import plotly.graph_objects as go  # makes interactive charts
 from plotly.subplots import make_subplots  # stacks charts vertically
+from marketscope import risk               # shared, tested risk math
 
 st.title("MarketScope")
 
@@ -23,7 +24,7 @@ with tab1:
         data["Return"] = data["Close"].pct_change()
 
         total_return = data["Close"].iloc[-1] / data["Close"].iloc[0] - 1
-        volatility = data["Return"].std() * (252 ** 0.5)
+        volatility = risk.annualized_volatility(data["Return"])
 
         # RSI (14-day)
         delta = data["Close"].diff()
@@ -141,10 +142,9 @@ with tab3:
             # Risk and return metrics
             r = port.pct_change().dropna()
             total_ret = port.iloc[-1] / port.iloc[0] - 1
-            vol = r.std() * (252 ** 0.5)
-            sharpe = (r.mean() * 252 - rf) / vol
-            drawdown = port / port.cummax() - 1
-            max_dd = drawdown.min()
+            vol = risk.annualized_volatility(r)
+            sharpe = risk.sharpe_ratio(r, rf)
+            max_dd = risk.max_drawdown(port)
 
             c1, c2, c3 = st.columns(3)
             c1.metric("Current value", f"${port.iloc[-1]:,.0f}")
@@ -188,15 +188,15 @@ with tab3:
             aligned.columns = ["port", "bench"]
 
             # Beta = covariance(portfolio, market) / variance(market)
-            beta = aligned["port"].cov(aligned["bench"]) / aligned["bench"].var()
+            beta = risk.beta(r, bench_r)
             # Alpha (annualized) = portfolio return - [rf + beta * (market return - rf)]
             alpha = (aligned["port"].mean() * 252 - rf) - beta * (
                 aligned["bench"].mean() * 252 - rf
             )
 
             # 95% one-day VaR, as a loss on today's portfolio value
-            hist_var = -r.quantile(0.05)
-            param_var = -(r.mean() - 1.645 * r.std())
+            hist_var = risk.var_historical(r)
+            param_var = risk.var_parametric(r)
             current_val = port.iloc[-1]
 
             st.subheader("Market risk")
@@ -479,15 +479,8 @@ with tab6:
     term_g = st.number_input("Terminal growth rate (%)", value=2.5, step=0.25, key="dcf_tg") / 100
 
     def dcf_value(g, w, tg):
-        # Present value of 5 years of cash flows plus a terminal value
-        flows = [fcf0 * (1 + g) ** t for t in range(1, 6)]
-        pv_flows = sum(f / (1 + w) ** t for t, f in zip(range(1, 6), flows))
-        terminal = flows[-1] * (1 + tg) / (w - tg)
-        pv_terminal = terminal / (1 + w) ** 5
-        ev = pv_flows + pv_terminal
-        equity = ev - debt + cash
-        return flows, pv_flows, pv_terminal, ev, equity / shares
-
+        out = risk.dcf_value(fcf0, g, w, tg, debt, cash, shares)
+        return out["flows"], out["pv_flows"], out["pv_terminal"], out["ev"], out["per_share"]
     if wacc <= term_g:
         st.error("The discount rate must be higher than the terminal growth rate.")
     elif shares <= 0:
