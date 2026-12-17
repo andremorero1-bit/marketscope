@@ -1,5 +1,7 @@
 # MarketScope
 
+![tests](https://github.com/andremorero1-bit/marketscope/actions/workflows/tests.yml/badge.svg)
+
 A stock market analytics dashboard built with Python and Streamlit.
 
 **Status:** In development
