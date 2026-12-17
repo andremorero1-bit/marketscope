@@ -17,11 +17,11 @@ A stock market analytics dashboard built with Python and Streamlit.
 - Efficient frontier optimizer (Markowitz mean-variance) with max-Sharpe and min-volatility portfolios
 - Monte Carlo simulation of portfolio outcomes (1-5 year horizon) with percentile bands and probability of loss
 - DCF calculator with editable assumptions and a WACC / terminal growth sensitivity table
+- Historical stress tests (2008, COVID 2020, 2022) comparing your portfolio to the S&P 500
 
 ## Planned features
 
 - MACD and Bollinger Bands
-- Stress tests (2008, 2020, 2022)
 
 ## Tech stack
 
