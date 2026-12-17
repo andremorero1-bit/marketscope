@@ -5,6 +5,9 @@
 A stock market analytics dashboard built with Python and Streamlit.
 
 **Status:** In development
+
+![MarketScope screenshot](screenshot.png)
+
 **Live demo:** https://marketscope.streamlit.app
 
 ## Features so far
