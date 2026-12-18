@@ -143,6 +143,7 @@ with tab2:
                 "Annualized volatility (%)": daily.std() * (252 ** 0.5),
             })
             st.dataframe((summary * 100).round(1))
+            excel_button("Download comparison as Excel", "comparison.xlsx", {"Comparison": (summary * 100).round(1)})
 
 # ---------------- TAB 3: portfolio ----------------
 with tab3:
@@ -393,6 +394,7 @@ with tab4:
                 for label, w in [("Max Sharpe", w_ms), ("Min volatility", w_mv)]
             })
             st.dataframe(summary_o.round(3))
+            excel_button("Download optimizer results as Excel", "optimizer_results.xlsx", {"Weights (%)": (weights * 100).round(1), "Summary": summary_o.round(3)})
 
             st.caption(
                 "Mean-variance optimization (Markowitz), long-only. Expected "
@@ -651,7 +653,9 @@ with tab7:
                     f"Impact on ${total_now:,.0f}": f"${total_now * pr:,.0f}",
                     "Worst holding": f"{r_['worst']} ({r_['worst_ret']:.0%})",
                 })
+
             st.dataframe(pd.DataFrame(rows).set_index("Scenario"))
+            excel_button("Download stress tests as Excel", "stress_tests.xlsx", {"Stress tests": pd.DataFrame(rows).set_index("Scenario")})
 
             pick = st.selectbox("Chart a scenario", list(scenarios.keys()), key="st_pick")
             r_ = results[pick]
