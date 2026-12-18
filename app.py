@@ -28,7 +28,28 @@ def cached_history(ticker, period):
         _cached_history.clear()
     return df
 
+import io
+
+
+def to_excel_bytes(sheets):
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        for name, df in sheets.items():
+            keep_index = not isinstance(df.index, pd.RangeIndex)
+            df.to_excel(writer, sheet_name=name, index=keep_index)
+    return buf.getvalue()
+
+
+def excel_button(label, file_name, sheets):
+    st.download_button(
+        label,
+        data=to_excel_bytes(sheets),
+        file_name=file_name,
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
 st.title("MarketScope")
+
 
 # One time-period dropdown shared by all tabs
 period = st.selectbox("Time period", ["6mo", "1y", "5y", "10y"], index=1)
@@ -536,6 +557,8 @@ with tab6:
             columns=[f"TG {tg:.1%}" for tg in tgs],
         )
         st.dataframe(grid.round(2))
+
+        excel_button("Download DCF as Excel", f"{dcf_t}_dcf.xlsx", {"Projection": proj.round(3), "Sensitivity": grid.round(2)})
 
         st.caption(
             "Simple 5-year, single-stage DCF with a Gordon growth terminal value. "
