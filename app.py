@@ -5,6 +5,29 @@ import plotly.graph_objects as go  # makes interactive charts
 from plotly.subplots import make_subplots  # stacks charts vertically
 from marketscope import risk               # shared, tested risk math
 
+@st.cache_data(ttl=900, show_spinner=False)
+def _cached_download(*args, **kwargs):
+    return yf.download(*args, **kwargs)
+
+
+def cached_download(*args, **kwargs):
+    df = _cached_download(*args, **kwargs)
+    if df is None or df.empty:
+        _cached_download.clear()  # don't keep a failed result
+    return df
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def _cached_history(ticker, period):
+    return yf.Ticker(ticker).history(period=period)
+
+
+def cached_history(ticker, period):
+    df = _cached_history(ticker, period)
+    if df is None or df.empty:
+        _cached_history.clear()
+    return df
+
 st.title("MarketScope")
 
 # One time-period dropdown shared by all tabs
@@ -15,7 +38,7 @@ tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(["Explorer", "Compare", "Port
 # ---------------- TAB 1: single-stock explorer ----------------
 with tab1:
     ticker = st.text_input("Enter a ticker", value="AAPL").upper()
-    data = yf.Ticker(ticker).history(period=period)
+    data = cached_history(ticker, period)
 
     if data.empty:
         st.error("No data found. Check the ticker symbol.")
@@ -72,7 +95,7 @@ with tab2:
     if len(tickers) < 2:
         st.info("Enter at least two tickers.")
     else:
-        prices = yf.download(
+        prices = cached_download(
             tickers, period=period, auto_adjust=True, progress=False
         )["Close"]
         if isinstance(prices, pd.Series):
@@ -124,7 +147,7 @@ with tab3:
         bench = "SPY"  # S&P 500 ETF, used as the benchmark
         all_names = list(dict.fromkeys(names + [bench]))
 
-        px = yf.download(
+        px = cached_download(
             all_names, period=period, auto_adjust=True, progress=False
         )["Close"]
         if isinstance(px, pd.Series):
@@ -256,7 +279,7 @@ with tab4:
     if len(tick_o) < 2:
         st.info("Enter at least two tickers.")
     else:
-        px_o = yf.download(
+        px_o = cached_download(
             tick_o, period=period, auto_adjust=True, progress=False
         )["Close"]
         if isinstance(px_o, pd.Series):
@@ -383,7 +406,7 @@ with tab5:
 
     if len(hold_m) >= 1:
         names_m = list(hold_m.keys())
-        px_m = yf.download(
+        px_m = cached_download(
             names_m, period=period, auto_adjust=True, progress=False
         )["Close"]
         if isinstance(px_m, pd.Series):
@@ -544,7 +567,7 @@ with tab7:
         shares_s = pd.Series(hold_s)
 
         # Current prices give today's weights
-        cur = yf.download(names_s, period="5d", auto_adjust=True, progress=False)["Close"]
+        cur = cached_download(names_s, period="5d", auto_adjust=True, progress=False)["Close"]
         if isinstance(cur, pd.Series):
             cur = cur.to_frame(name=names_s[0])
         cur = cur.dropna(axis=1, how="all").ffill().iloc[-1]
@@ -566,7 +589,7 @@ with tab7:
             def replay(start, end):
                 end_excl = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
                 tickers = list(dict.fromkeys(names_s + ["SPY"]))
-                px = yf.download(tickers, start=start, end=end_excl,
+                px = cached_download(tickers, start=start, end=end_excl,
                                  auto_adjust=True, progress=False)["Close"]
                 if isinstance(px, pd.Series):
                     px = px.to_frame(name=tickers[0])
