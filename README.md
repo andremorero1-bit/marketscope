@@ -23,6 +23,8 @@ A stock market analytics dashboard built with Python and Streamlit.
 - Monte Carlo simulation of portfolio outcomes (1-5 year horizon) with percentile bands and probability of loss
 - DCF calculator with editable assumptions and a WACC / terminal growth sensitivity table
 - Historical stress tests (2008, COVID 2020, 2022) comparing your portfolio to the S&P 500
+- Excel export of results from the Compare, Optimizer, DCF, and Stress Test tabs
+- 15-minute cache on market data downloads
 
 ## Planned features
 
