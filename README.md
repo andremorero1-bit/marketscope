@@ -25,6 +25,7 @@ A stock market analytics dashboard built with Python and Streamlit.
 - Historical stress tests (2008, COVID 2020, 2022) comparing your portfolio to the S&P 500
 - Excel export of results from the Compare, Optimizer, DCF, and Stress Test tabs
 - 15-minute cache on market data downloads
+- Standalone Excel DCF model (`MarketScope_DCF.xlsx`) built with live formulas; it matches the app's DCF output on the base case and on a corner of the sensitivity table
 
 ## Planned features
 
