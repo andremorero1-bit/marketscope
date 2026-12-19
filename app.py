@@ -220,6 +220,7 @@ with tab3:
             ))
             fig4.update_layout(title="Allocation by current value", height=400)
             st.plotly_chart(fig4, width="stretch")
+            excel_button("Download portfolio as Excel", "portfolio.xlsx", {"Summary": pd.Series({"Current value ($)": round(port.iloc[-1], 2), "Total return (%)": round(total_ret * 100, 2), "Annualized volatility (%)": round(vol * 100, 2), "Sharpe ratio": round(sharpe, 2), "Max drawdown (%)": round(max_dd * 100, 2)}, name="Value").to_frame().rename_axis("Metric"), "Holding values ($)": values.round(2).rename_axis("Date"), "Portfolio value ($)": port.round(2).rename("Value").to_frame().rename_axis("Date")})
 
             st.caption(
                 "Assumes you held these share counts for the whole period. "
