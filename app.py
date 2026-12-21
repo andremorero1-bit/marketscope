@@ -464,8 +464,9 @@ with tab5:
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Starting value", f"${start_val:,.0f}")
             c2.metric("Median ending", f"${p50:,.0f}")
-            c3.metric("5th - 95th pct", f"${p5:,.0f} - ${p95:,.0f}")
-            c4.metric("Chance of loss", f"{prob_loss:.0%}")
+            c3.metric("5th percentile", f"${p5:,.0f}")
+            c4.metric("95th percentile", f"${p95:,.0f}")
+            st.metric("Chance of loss", f"{prob_loss:.0%}")
 
             x = np.arange(days + 1)
             fig7 = go.Figure()
