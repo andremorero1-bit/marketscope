@@ -8,6 +8,8 @@ A stock market analytics dashboard built with Python and Streamlit.
 
 ![MarketScope screenshot](screenshot.png)
 
+![DCF tab with Excel export](screenshot_dcf.png)
+
 **Live demo:** https://marketscope.streamlit.app
 
 ## Features so far
