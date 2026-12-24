@@ -47,7 +47,7 @@ Observations from running the app on AAPL with its default inputs (8% FCF growth
 - **Monte Carlo:** correlated daily returns are drawn from a multivariate normal using each holding's historical mean and covariance, with current weights held fixed and a fixed random seed. Chance of loss is the share of simulations that end below the starting value.
 - **DCF:** a 5-year single-stage model. Free cash flow grows at a constant rate and is discounted at the WACC. Terminal value = FCF in year 5 x (1 + g) / (WACC - g). Equity value = enterprise value - debt + cash, divided by shares outstanding. Inputs are pre-filled from Yahoo Finance and editable.
 - **Stress tests:** the portfolio is run through the 2008, COVID 2020 and 2022 windows and compared with the S&P 500. Holdings that weren't trading yet in a window are left out and the rest are re-weighted.
-- **Testing:** 14 pytest unit tests cover the risk module, run automatically on every push with GitHub Actions.
+- **Testing:** 16 pytest unit tests cover the risk module, run automatically on every push with GitHub Actions.
 
 ## Limitations
 
