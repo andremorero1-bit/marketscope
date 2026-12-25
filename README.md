@@ -28,6 +28,7 @@ A stock market analytics dashboard built with Python and Streamlit.
 - Excel export of results from the Compare, Optimizer, DCF, and Stress Test tabs
 - 15-minute cache on market data downloads
 - Standalone Excel DCF model (`MarketScope_DCF.xlsx`) built with live formulas; it matches the app's DCF output on the base case and on a corner of the sensitivity table
+- Excel DCF model includes a sensitivity table built with live formulas (WACC vs terminal growth) that matches the app's grid
 
 ## Findings
 
